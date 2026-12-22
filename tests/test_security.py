@@ -125,3 +125,17 @@ def test_database_backend_keeps_users_and_log(monkeypatch):
     assert set(auth.load_users()) == {"anita", "b"}      # upsert replaced the record
     store.log_event("anita", "report", "x")
     assert store.read_events()[0]["user"] == "anita"
+
+
+def test_admin_reset_from_settings(app, monkeypatch):
+    from reports import auth
+    auth.add_user("old-admin", "old-password-1", "admin")
+    monkeypatch.setenv("ADMIN_USER", "Old-Admin")
+    monkeypatch.setenv("ADMIN_PASSWORD", "brand-new-pass-9")
+    auth.bootstrap_from_env()                              # without ADMIN_RESET nothing changes
+    monkeypatch.setenv("ADMIN_RESET", "1")
+    auth.bootstrap_from_env()
+    u = auth.load_users()
+    assert "old-admin" in u and "Old-Admin" not in u and u["old-admin"]["role"] == "admin"   # same account, not a duplicate
+    from werkzeug.security import check_password_hash
+    assert check_password_hash(u["old-admin"]["hash"], "brand-new-pass-9")

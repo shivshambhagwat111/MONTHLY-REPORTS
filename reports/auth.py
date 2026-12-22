@@ -145,12 +145,30 @@ def verify(name: str, password: str, addr: str) -> str | None:
 
 
 def bootstrap_from_env() -> None:
-    """On a fresh server: create the first admin from ADMIN_USER / ADMIN_PASSWORD, if no users exist."""
-    if load_users():
-        print("[startup] users exist in the data store; ADMIN_USER / ADMIN_PASSWORD ignored.", flush=True)
-        return
+    """Create the first admin from ADMIN_USER / ADMIN_PASSWORD when no users exist.
+
+    Locked out? Set ADMIN_RESET=1 as well: the admin ADMIN_USER is then created, or given the ADMIN_PASSWORD, at
+    startup. Only someone who can change the server's settings can do this. Remove ADMIN_RESET afterwards."""
     name = (os.environ.get("ADMIN_USER") or "admin").strip()
     pw = os.environ.get("ADMIN_PASSWORD") or ""
+    users = load_users()
+    if users and os.environ.get("ADMIN_RESET") == "1":
+        err = check_password_rules(pw) if pw else "ADMIN_PASSWORD is not set"
+        if not err and not NAME_RE.match(name):
+            err = "ADMIN_USER is not a valid user name"
+        if err:
+            print(f"[startup] ADMIN_RESET: nothing changed - {err}", flush=True)
+            return
+        with _lock:
+            users = load_users()
+            key = next((u for u in users if u.lower() == name.lower()), name)
+            users[key] = {"hash": generate_password_hash(pw), "role": "admin"}
+            _save(users)
+        print(f"[startup] ADMIN_RESET: '{key}' is now an admin with the ADMIN_PASSWORD. Remove ADMIN_RESET.", flush=True)
+        return
+    if users:
+        print("[startup] users exist (" + ", ".join(sorted(users)) + "); ADMIN_USER / ADMIN_PASSWORD ignored.", flush=True)
+        return
     if not pw:
         print("[startup] no users yet and ADMIN_PASSWORD is not set: nobody can sign in.", flush=True)
         return
