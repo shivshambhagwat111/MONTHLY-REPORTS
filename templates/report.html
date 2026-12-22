@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ r.title }} - Monthly Reports{% endblock %}
+{% block crumb %}<a class="back" href="/">{{ icon('back') }} All reports</a>{% endblock %}
+
+{% block body %}
+<section class="banner" style="--accent: {{ r.accent }}">
+  <div>
+    <h1>{{ r.title }}</h1>
+    <p>{{ r.description }}</p>
+  </div>
+</section>
+
+<!-- 1. WHAT YOU NEED --------------------------------------------------->
+<section class="block" aria-labelledby="s1">
+  <div class="bhead"><h2 id="s1"><span class="step">1</span> What you need</h2></div>
+  <p class="lead">
+    {% if r.months > 1 %}
+      This report shows <b>{{ r.months }} months</b> together. For <b>each of the {{ r.months }} months</b>, you need:
+    {% else %}
+      For the <b>report month</b>, you need:
+    {% endif %}
+  </p>
+  <div class="needs" style="--n: {{ inputs|length }}">
+    {% for i in inputs %}
+    <article class="need">
+      <div class="shead">
+        <span class="sicon">{{ icon('file') }}</span>
+        <div class="stitle">
+          <div class="slot-label">{{ i.label }}</div>
+          <div class="sub">{{ i.short }}</div>
+        </div>
+      </div>
+      <a class="tpl" href="/template/{{ i.kind }}" title="Download an example Excel of this file">{{ icon('download') }} Download template</a>
+      <details class="more">
+        <summary>{{ icon('info') }} Details</summary>
+        <div class="mbody">
+          <p>{{ i.what }}</p>
+          <p class="how">{{ i.how }}</p>
+          <table class="cols"><tbody>{% for name, what in i.columns %}<tr><td>{{ name }}</td><td>{{ what }}</td></tr>{% endfor %}</tbody></table>
+        </div>
+      </details>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- 2. UPLOAD ---------------------------------------------------------->
+<section class="block" aria-labelledby="s2">
+  <div class="bhead"><h2 id="s2"><span class="step">2</span> Upload and get your report</h2></div>
+
+  <div class="pick">
+    <label for="targetMonth" class="lbl">Report month</label>
+    <div class="row">
+      <select id="targetMonth" aria-label="Report month"></select>
+      <span id="span" class="spanlbl"></span>
+    </div>
+  </div>
+
+  <div id="rows" class="mrows"></div>
+
+  <div class="actions">
+    <button id="go" class="btn primary big" disabled>Create report</button>
+    <span id="busy" class="busy" hidden><i class="spin"></i> <span id="busytxt">Working…</span></span>
+    <span id="why" class="why"></span>
+  </div>
+  <div id="error" class="msg error" role="alert" hidden></div>
+  <div id="result" hidden></div>
+  <p class="msub keep">Your files are used only to make this report. Nothing is stored on the site.</p>
+</section>
+
+<script type="application/json" id="cfg">{{ cfg|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script src="/static/app.js"></script>{% endblock %}

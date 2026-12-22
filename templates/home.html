@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Monthly Reports{% endblock %}
+{% block body %}
+<section class="hero">
+  <h1>Pick a report</h1>
+  <p>Upload the files, get the Excel.</p>
+</section>
+
+<section class="cards" aria-label="Reports">
+  {% set icons = ['layers', 'grid', 'trend'] %}
+  {% for c in cards %}
+  <a class="rcard" href="/report/{{ c.r.id }}" style="--accent: {{ c.r.accent }}">
+    <span class="ricon">{{ icon(icons[loop.index0 % 3]) }}</span>
+    <h2>{{ c.r.title }}</h2>
+    <p class="tag-line">{{ c.r.tagline }}</p>
+    <div class="pills">
+      {% for i in c.inputs %}<span class="pill">{{ icon('file') }}{{ i.replace(' file', '') }}</span>{% endfor %}
+    </div>
+    <div class="rfoot">
+      <span class="go">Open {{ icon('arrow') }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</section>
+{% endblock %}

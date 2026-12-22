@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Admin - Monthly Reports{% endblock %}
+{% block crumb %}<a class="back" href="/">&larr; All reports</a>{% endblock %}
+{% block body %}
+<section class="banner" style="--accent:#334155"><div><h1>Admin</h1><p>People who can sign in, and what happened lately.</p></div></section>
+{% if err %}<div class="msg error" role="alert">{{ err }}</div>{% endif %}
+
+{% if cred %}
+<div class="cred" role="status">
+  <b>{{ 'New user created' if cred.what == 'created' else 'Password reset' }}.</b> Give these to <b>{{ cred.name }}</b> now. The password is shown <b>only this once</b>.
+  <div class="credbox">
+    <div><span>User name</span><code>{{ cred.name }}</code></div>
+    <div><span>Temporary password</span><code id="credpw">{{ cred.password }}</code></div>
+    <button type="button" class="btn sm" data-copy="#credpw">Copy password</button>
+  </div>
+  <small>At first sign-in they will be asked to choose their own password.</small>
+</div>
+{% endif %}
+
+<section class="block">
+  <div class="bhead"><h2>People</h2></div>
+  <p class="lead">Everyone you add is a <b>User</b>: they upload files for new months and download reports. The site makes their first password; they change it when they first sign in.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>User name</th><th>Role</th><th>Password</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+    <tr>
+      <td class="m">{{ u.name }}{% if u.name == me %} <span class="tag">you</span>{% endif %}</td>
+      <td>{{ 'Admin' if u.role == 'admin' else 'User' }}</td>
+      <td>
+        {% if u.name != me %}
+        <form method="post" action="/admin/users/{{ u.name }}/password" class="inl" data-confirm="Make a new temporary password for {{ u.name }}? Their old password stops working.">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <button class="btn sm">Reset password</button>
+          {% if u.temp %}<span class="tag">waiting for first sign-in</span>{% endif %}
+        </form>
+        {% else %}<span class="msub">use "Change password" at the top</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+
+  <h3>Add a person</h3>
+  <form method="post" action="/admin/users/add" class="row addrow"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input name="user" placeholder="User name or email" autocomplete="off" required aria-label="New user name">
+    <button class="btn primary">Add this user</button>
+  </form>
+  <p class="msub">A password is made for them automatically and shown to you once.</p>
+</section>
+
+<section class="block">
+  <div class="bhead"><h2>Recent activity</h2></div>
+  {% if events %}
+  <div class="table-wrap"><table>
+    <thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead>
+    <tbody>{% for e in events %}<tr><td>{{ e.at.replace('T', ' ') }}</td><td>{{ e.user }}</td><td>{{ e.action }}{% if e.detail %}: {{ e.detail }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Nothing yet.</p>{% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="/static/admin.js"></script>{% endblock %}

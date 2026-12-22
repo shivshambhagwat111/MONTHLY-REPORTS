@@ -1,0 +1,18 @@
+# Render "Blueprint": New + > Blueprint > pick this repository. Builds the Dockerfile.
+services:
+  - type: web
+    name: monthly-reports
+    runtime: docker
+    plan: starter            # 512 MB; if a 3-month report ever runs out of memory, raise to standard (2 GB)
+    healthCheckPath: /healthz
+    disk:                    # keeps logins and the activity log across restarts and updates
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: ADMIN_USER      # type your admin e-mail in the Render dashboard
+        sync: false
+      - key: ADMIN_PASSWORD  # the first admin password: choose a strong one (12+ characters)
+        sync: false
+      - key: SECRET_KEY
+        generateValue: true
