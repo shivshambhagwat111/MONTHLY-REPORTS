@@ -147,7 +147,12 @@ def verify(name: str, password: str, addr: str) -> str | None:
 def bootstrap_from_env() -> None:
     """On a fresh server: create the first admin from ADMIN_USER / ADMIN_PASSWORD, if no users exist."""
     if load_users():
+        print("[startup] users exist in the data store; ADMIN_USER / ADMIN_PASSWORD ignored.", flush=True)
         return
-    name, pw = os.environ.get("ADMIN_USER", "admin"), os.environ.get("ADMIN_PASSWORD")
-    if pw:
-        add_user(name, pw, "admin")
+    name = (os.environ.get("ADMIN_USER") or "admin").strip()
+    pw = os.environ.get("ADMIN_PASSWORD") or ""
+    if not pw:
+        print("[startup] no users yet and ADMIN_PASSWORD is not set: nobody can sign in.", flush=True)
+        return
+    err = add_user(name, pw, "admin")
+    print(f"[startup] first admin '{name}': " + (f"NOT created - {err}" if err else "created."), flush=True)
