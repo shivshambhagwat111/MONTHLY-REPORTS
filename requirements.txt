@@ -6,4 +6,5 @@ numpy==2.5.1
 xlsxwriter==3.3.1
 openpyxl==3.1.5
 xlrd==2.0.2
+psycopg[binary]==3.2.13
 gunicorn==23.0.0

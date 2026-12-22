@@ -23,24 +23,12 @@ ROLES = ("admin", "user")
 _fails: dict[str, list[float]] = {}     # login throttle, per user name + per address
 
 
-def _users_path():
-    return store.DATA_DIR / "users.json"
-
-
 def load_users() -> dict:
-    p = _users_path()
-    if not p.exists():
-        return {}
-    with open(p, encoding="utf-8") as f:
-        return json.load(f)
+    return store.load_json("users", {})
 
 
 def _save(users: dict) -> None:
-    store.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = _users_path().with_suffix(".tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(users, f, indent=1, sort_keys=True)
-    os.replace(tmp, _users_path())
+    store.save_json("users", users)
 
 
 def secret_key() -> str:

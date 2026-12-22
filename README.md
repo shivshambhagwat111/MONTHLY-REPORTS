@@ -48,6 +48,7 @@ The app is one small container (`Dockerfile`). Use any host that can run a Docke
 |---|---|
 | `ADMIN_PASSWORD` | **Required the first time.** Creates the first admin (user name `admin`, or `ADMIN_USER`). Ignored once any user exists. |
 | `SECRET_KEY` | Optional. A long random text that signs the sign-in cookie. If missing, one is generated and kept in /data. |
+| `DATABASE_URL` | Optional. A Postgres connection string (e.g. free Neon). When set, logins and the activity log are kept there instead of on disk. **Use this on free hosts** whose disk is wiped on restart. |
 | `LONGTAIL_DATA_DIR` | Where data lives (the Dockerfile sets `/data`). |
 | `HTTPS_ONLY=1`, `TRUST_PROXY=1` | Already set by the Dockerfile: secure cookies, and trust the host's HTTPS proxy. |
 | `PORT` | Port to listen on (hosts usually set it). |
@@ -56,6 +57,8 @@ The app is one small container (`Dockerfile`). Use any host that can run a Docke
 4. Check it works: `/healthz` answers `ok`. Keep at least **1 GB RAM** (a 3-month report reads six exports of about 25 MB each).
 
 
+
+**Free setup (Render free + Neon free):** create a free Postgres at neon.tech, copy its connection string, then deploy `render.yaml` as a Render Blueprint and paste that string as `DATABASE_URL` (plus `ADMIN_USER` / `ADMIN_PASSWORD`). The free web service sleeps after 15 minutes without visits, so the first page after a quiet spell takes about a minute; fine for a monthly report. Do not use Render's own free Postgres (it is deleted after 30 days).
 
 ## Keeping it safe for years
 * **Report data**: none is kept, so there is nothing to back up. The only things on the server's disk are the people (`users.json`), the cookie secret and the activity log (`audit.jsonl`), in `/data`. Keep that disk (or a copy of `users.json`) so people do not have to be added again.

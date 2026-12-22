@@ -98,3 +98,30 @@ def test_user_can_change_own_password_any_time(app, admin):
     assert ann.c.get("/").status_code == 200
     r = ann.c.post("/account", data={"current": "longenough1", "new": "another-pass-2", "again": "another-pass-2", "csrf": ann.csrf()})
     assert b"was changed" in r.data
+
+
+def test_database_backend_keeps_users_and_log(monkeypatch):
+    """With DATABASE_URL set, logins and the activity log live in the database (SQLite stands in for Postgres)."""
+    import sqlite3
+    from reports import auth, store
+
+    db = sqlite3.connect(":memory:", check_same_thread=False)
+
+    class Con:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def execute(self, sql, params=()):
+            sql = sql.replace("%s", "?").replace("BIGSERIAL PRIMARY KEY", "INTEGER PRIMARY KEY AUTOINCREMENT")
+            return db.execute(sql, params)
+
+    monkeypatch.setattr(store, "DATABASE_URL", "postgresql://stand-in")
+    monkeypatch.setattr(store, "_connect", lambda: (db.execute("CREATE TABLE IF NOT EXISTS kv (name TEXT PRIMARY KEY, value TEXT NOT NULL)"),
+                                                    db.execute("CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, usr TEXT, action TEXT, detail TEXT)"),
+                                                    Con())[2])
+    assert store.load_json("users", {}) == {}
+    assert auth.add_user("anita", "long-enough-pw", "user") is None
+    assert "anita" in auth.load_users()                  # read back from the database
+    store.save_json("users", {**auth.load_users(), "b": {}})
+    assert set(auth.load_users()) == {"anita", "b"}      # upsert replaced the record
+    store.log_event("anita", "report", "x")
+    assert store.read_events()[0]["user"] == "anita"

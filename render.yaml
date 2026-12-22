@@ -1,16 +1,16 @@
-# Render "Blueprint": New + > Blueprint > pick this repository. Builds the Dockerfile.
+# Render "Blueprint" (FREE plan): New + > Blueprint > pick this repository. Builds the Dockerfile.
+# The free web service forgets its disk on every restart, so logins are kept in a free Postgres
+# database instead (Neon: https://neon.tech) - paste its connection string as DATABASE_URL.
 services:
   - type: web
     name: monthly-reports
     runtime: docker
-    plan: starter            # 512 MB; if a 3-month report ever runs out of memory, raise to standard (2 GB)
+    plan: free               # 512 MB, sleeps after 15 min without visits (first page then takes ~1 minute)
     healthCheckPath: /healthz
-    disk:                    # keeps logins and the activity log across restarts and updates
-      name: data
-      mountPath: /data
-      sizeGB: 1
     envVars:
-      - key: ADMIN_USER      # type your admin e-mail in the Render dashboard
+      - key: DATABASE_URL    # Neon connection string, starts with postgresql://
+        sync: false
+      - key: ADMIN_USER      # your admin e-mail
         sync: false
       - key: ADMIN_PASSWORD  # the first admin password: choose a strong one (12+ characters)
         sync: false
