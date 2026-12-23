@@ -4,6 +4,7 @@ const CFG = JSON.parse($("cfg").textContent);
 const CSRF = document.querySelector('meta[name="csrf"]').content;
 const H = { "X-CSRF-Token": CSRF };
 const REPORT = CFG.report, N = CFG.months, INPUTS = CFG.inputs;
+const FY = CFG.period === "fy", STEP = FY ? 12 : 1;      // yearly reports: rows are financial years, keyed by their April
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ICON_UP = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>';
 
@@ -23,20 +24,23 @@ function el(tag, attrs, ...kids) {
 }
 const num = (n) => Number(n).toLocaleString("en-IN");
 const size = (b) => (b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
-const lab = (m) => `${MON[+m.slice(5) - 1]}-${m.slice(2, 4)}`;
+const lab = (m) => (FY ? `FY ${m.slice(0, 4)}-${String((+m.slice(0, 4) + 1) % 100).padStart(2, "0")}` : `${MON[+m.slice(5) - 1]}-${m.slice(2, 4)}`);
 const shift = (m, d) => { const i = +m.slice(0, 4) * 12 + (+m.slice(5) - 1) + d; return `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`; };
-const hint = (m, inp) => "e.g. " + inp.hint.replace("{MON}", MON[+m.slice(5) - 1].toUpperCase()).replace("{YY}", m.slice(2, 4));
+const hint = (m, inp) => "e.g. " + inp.hint.replace("{MON}", MON[+m.slice(5) - 1].toUpperCase()).replace("{YY}", m.slice(2, 4))
+  .replace("{FY}", m.slice(0, 4)).replace("{PFY}", String(+m.slice(0, 4) - 1));
 const rs = (m) => (rowState[m] = rowState[m] || { slots: {} });
-const monthsOfReport = () => Array.from({ length: N }, (_, i) => shift(target, i - (N - 1)));
+const monthsOfReport = () => Array.from({ length: N }, (_, i) => shift(target, (i - (N - 1)) * STEP));
 
 // ------------------------------------------------------------------ report month picker
 function fillTarget() {
   const sel = $("targetMonth");
-  const opts = Array.from({ length: 49 }, (_, i) => shift(CFG.default_month, 12 - i));   // 12 ahead, 36 back, newest first
+  const opts = FY
+    ? Array.from({ length: 6 }, (_, i) => shift(CFG.default_month, 12 * (1 - i)))             // next year, this one, 4 back
+    : Array.from({ length: 49 }, (_, i) => shift(CFG.default_month, 12 - i));                 // 12 ahead, 36 back, newest first
   sel.replaceChildren(...opts.map((m) => el("option", { value: m, text: lab(m) })));
   if (!opts.includes(target)) target = CFG.default_month;
   sel.value = target;
-  $("span").textContent = N > 1 ? `The report shows ${lab(monthsOfReport()[0])} to ${lab(target)}` : "";
+  $("span").textContent = FY ? `Compares ${lab(target)} with ${lab(shift(target, -12))}` : N > 1 ? `The report shows ${lab(monthsOfReport()[0])} to ${lab(target)}` : "";
 }
 $("targetMonth").addEventListener("change", (e) => { target = e.target.value; fillTarget(); renderRows(); });
 
@@ -51,8 +55,8 @@ function rowEl(m, i) {
   const done = INPUTS.every((inp) => st.slots[inp.kind] && st.slots[inp.kind].status === "ok");
   const head = el("div", { class: "mhead" },
     el("div", { class: "mtitle" },
-      el("span", { class: "mname", text: lab(m) }),
-      el("span", { class: "msub", text: N > 1 ? `Month ${i + 1} of ${N}` : "Report month" })),
+      el("span", { class: "mname", text: FY ? `${lab(m)} and ${lab(shift(m, -12)).slice(3)}` : lab(m) }),
+      el("span", { class: "msub", text: FY ? (i === N - 1 ? "Newest year" : "Year before") : N > 1 ? `Month ${i + 1} of ${N}` : "Report month" })),
     done ? el("span", { class: "chip ok", text: "✓ Files ready" }) : el("span", { class: "chip todo", text: "Needs files" }));
   return el("div", { class: "mrow" + (done ? " done" : "") }, head,
     el("div", { class: "slots", style: `--n:${INPUTS.length}` }, INPUTS.map((inp) => slotEl(m, inp))));

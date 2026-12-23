@@ -46,7 +46,8 @@ class ReportSpec:
     accent: str = "#1f4e78"         # card colour
     stats: tuple[tuple[str, str], ...] = ()   # (field, label) headline numbers shown for a month
     notes: tuple[str, ...] = field(default_factory=tuple)
-    engine: str = "months"          # how the report is made: "months" (reports/compute.py) or "mfs" (reports/mfs.py)
+    engine: str = "months"          # how the report is made: "months" (reports/compute.py), "mfs" or "turnover"
+    period: str = "month"           # "month": the page picks a month; "fy": it picks a financial year (files are per year)
 
 
 INPUTS: dict[str, InputSpec] = {
@@ -212,6 +213,66 @@ INPUTS: dict[str, InputSpec] = {
         require=("mat",),
         filename_hint="secondary file.xls",
     ),
+    "turnover_longtail": InputSpec(
+        kind="turnover_longtail",
+        label="Long Tail file",
+        sap_title="Depot Month Wise Sales Trend(Value) - Long Tail",
+        short="Long tail sales by month, this year and last year",
+        what="Sales value of the long tail products for each rep and division, month by month, this year and last year.",
+        how="SAP report 'Depot Month Wise Sales Trend (Value) - Long Tail', one file per financial year, e.g. 'LONGTAIL 2026 and 2025.xls' (this year = 2026-27).",
+        detect=("depot month wise sales trend(value) - long tail",),
+        layout=("zone", "so", "ffr", "div", "m0_cy", "m0_ly", "m1_cy", "m1_ly", "m2_cy", "m2_ly", "m3_cy", "m3_ly", "m4_cy", "m4_ly", "m5_cy", "m5_ly", "m6_cy", "m6_ly", "m7_cy", "m7_ly", "m8_cy", "m8_ly", "m9_cy", "m9_ly", "m10_cy", "m10_ly", "m11_cy", "m11_ly", "tot_cy", "tot_ly"),
+        numeric=("m0_cy", "m0_ly", "m1_cy", "m1_ly", "m2_cy", "m2_ly", "m3_cy", "m3_ly", "m4_cy", "m4_ly", "m5_cy", "m5_ly", "m6_cy", "m6_ly", "m7_cy", "m7_ly", "m8_cy", "m8_ly", "m9_cy", "m9_ly", "m10_cy", "m10_ly", "m11_cy", "m11_ly", "tot_cy", "tot_ly"),
+        group_row=("", None, None, "Posting period", "Apr", "Apr", "May", "May", "Jun", "Jun", "Jul", "Jul", "Aug", "Aug", "Sep", "Sep", "Oct", "Oct", "Nov", "Nov", "Dec", "Dec", "Jan", "Jan", "Feb", "Feb", "Mar", "Mar", "Overall Result", "Overall Result"),
+        header_row=("Zone", "Sales Office", "Field Force Rep (FFR)", "Division", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR"),
+        columns=(
+            ("Zone", "Zone name"),
+            ("Sales Office", "Branch name"),
+            ("Field Force Rep (FFR)", "The sales representative"),
+            ("Division", "Product division: Milk Products, Fresh Products, Frozen Products, Cattle Feed, Edible Oil, Other Products (Stock Transfer is ignored)"),
+            ("Apr ... Mar (this year)", "Sales value in rupees for each month, April to March, this year"),
+            ("Apr ... Mar (last year)", "The same months last year (each month has two columns: this year, then last year)"),
+        ),
+        samples=(
+            ("Kolkata", "Sample Branch", "SAMPLE REP ONE", "Milk Products", 1250000.0, 1125000.0, 1312500.0, 1170000.0, 1375000.0, 1215000.0, 1437500.0, 1260000.0, 1500000.0, 1305000.0, 1562500.0, 1350000.0, 1625000.0, 1395000.0, '', 1440000.0, '', 1485000.0, '', 1530000.0, '', 1575000.0, '', 1620000.0, 10062500.0, 16470000.0),
+            ("Kolkata", "Sample Branch", "SAMPLE REP ONE", "Fresh Products", 830000.0, 747000.0, 871500.0, 776880.0, 913000.0, 806760.0, 954500.0, 836640.0, 996000.0, 866520.0, 1037500.0, 896400.0, 1079000.0, 926280.0, '', 956160.0, '', 986040.0, '', 1015920.0, '', 1045800.0, '', 1075680.0, 6681500.0, 10936080.0),
+            ("Guwahati", "Sample Branch 2", "SAMPLE REP TWO", "Frozen Products", 410000.0, 369000.0, 430500.0, 383760.0, 451000.0, 398520.0, 471500.0, 413280.0, 492000.0, 428040.0, 512500.0, 442800.0, 533000.0, 457560.0, '', 472320.0, '', 487080.0, '', 501840.0, '', 516600.0, '', 531360.0, 3300500.0, 5402160.0),
+        ),
+        title="depot month wise sales trend(value) - long tail",
+        has_month=False,
+        require=("div",),
+        filename_hint="LONGTAIL {FY} and {PFY}.xls",
+    ),
+    "turnover_total": InputSpec(
+        kind="turnover_total",
+        label="Total file",
+        sap_title="Depot Month Wise Sales Trend(Value)",
+        short="All sales by month, this year and last year",
+        what="Sales value of all products for each rep and division, month by month, this year and last year.",
+        how="SAP report 'Depot Month Wise Sales Trend (Value)', one file per financial year, e.g. 'TOTAL 2026 and 2025.xls' (this year = 2026-27).",
+        detect=("depot month wise sales trend(value)",),
+        layout=("zone", "so", "ffr", "div", "m0_cy", "m0_ly", "m1_cy", "m1_ly", "m2_cy", "m2_ly", "m3_cy", "m3_ly", "m4_cy", "m4_ly", "m5_cy", "m5_ly", "m6_cy", "m6_ly", "m7_cy", "m7_ly", "m8_cy", "m8_ly", "m9_cy", "m9_ly", "m10_cy", "m10_ly", "m11_cy", "m11_ly", "tot_cy", "tot_ly"),
+        numeric=("m0_cy", "m0_ly", "m1_cy", "m1_ly", "m2_cy", "m2_ly", "m3_cy", "m3_ly", "m4_cy", "m4_ly", "m5_cy", "m5_ly", "m6_cy", "m6_ly", "m7_cy", "m7_ly", "m8_cy", "m8_ly", "m9_cy", "m9_ly", "m10_cy", "m10_ly", "m11_cy", "m11_ly", "tot_cy", "tot_ly"),
+        group_row=("", None, None, "Posting period", "Apr", "Apr", "May", "May", "Jun", "Jun", "Jul", "Jul", "Aug", "Aug", "Sep", "Sep", "Oct", "Oct", "Nov", "Nov", "Dec", "Dec", "Jan", "Jan", "Feb", "Feb", "Mar", "Mar", "Overall Result", "Overall Result"),
+        header_row=("Zone", "Sales Office", "Field Force Rep (FFR)", "Division", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR", "INR"),
+        columns=(
+            ("Zone", "Zone name"),
+            ("Sales Office", "Branch name"),
+            ("Field Force Rep (FFR)", "The sales representative"),
+            ("Division", "Product division: Milk Products, Fresh Products, Frozen Products, Cattle Feed, Edible Oil, Other Products (Stock Transfer is ignored)"),
+            ("Apr ... Mar (this year)", "Sales value in rupees for each month, April to March, this year"),
+            ("Apr ... Mar (last year)", "The same months last year (each month has two columns: this year, then last year)"),
+        ),
+        samples=(
+            ("Kolkata", "Sample Branch", "SAMPLE REP ONE", "Milk Products", 1250000.0, 1125000.0, 1312500.0, 1170000.0, 1375000.0, 1215000.0, 1437500.0, 1260000.0, 1500000.0, 1305000.0, 1562500.0, 1350000.0, 1625000.0, 1395000.0, '', 1440000.0, '', 1485000.0, '', 1530000.0, '', 1575000.0, '', 1620000.0, 10062500.0, 16470000.0),
+            ("Kolkata", "Sample Branch", "SAMPLE REP ONE", "Fresh Products", 830000.0, 747000.0, 871500.0, 776880.0, 913000.0, 806760.0, 954500.0, 836640.0, 996000.0, 866520.0, 1037500.0, 896400.0, 1079000.0, 926280.0, '', 956160.0, '', 986040.0, '', 1015920.0, '', 1045800.0, '', 1075680.0, 6681500.0, 10936080.0),
+            ("Guwahati", "Sample Branch 2", "SAMPLE REP TWO", "Frozen Products", 410000.0, 369000.0, 430500.0, 383760.0, 451000.0, 398520.0, 471500.0, 413280.0, 492000.0, 428040.0, 512500.0, 442800.0, 533000.0, 457560.0, '', 472320.0, '', 487080.0, '', 501840.0, '', 516600.0, '', 531360.0, 3300500.0, 5402160.0),
+        ),
+        title="depot month wise sales trend(value)",
+        has_month=False,
+        require=("div",),
+        filename_hint="TOTAL {FY} and {PFY}.xls",
+    ),
 }
 
 
@@ -257,5 +318,17 @@ REPORTS: dict[str, ReportSpec] = {
         inputs=("mfs_primary", "mfs_secondary"),
         accent="#7c3aed",
         engine="mfs",
+    ),
+    "turnover": ReportSpec(
+        id="turnover",
+        title="Division Turnover",
+        tagline="Sales by zone, branch and sales rep",
+        description="East Division sales (Rs crore) by category: half-years and full year against last year, "
+                    "with the long tail shown next to the total. Zone, branch and rep tables.",
+        inputs=("turnover_total", "turnover_longtail"),
+        months=2,
+        period="fy",
+        accent="#0e7490",
+        engine="turnover",
     ),
 }

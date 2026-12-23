@@ -15,7 +15,9 @@
 <section class="block" aria-labelledby="s1">
   <div class="bhead"><h2 id="s1"><span class="step">1</span> What you need</h2></div>
   <p class="lead">
-    {% if r.months > 1 %}
+    {% if r.period == "fy" %}
+      This report compares <b>{{ r.months }} financial years</b>. For <b>each of the {{ r.months }} years</b> (each file holds that year and the year before it), you need:
+    {% elif r.months > 1 %}
       This report shows <b>{{ r.months }} months</b> together. For <b>each of the {{ r.months }} months</b>, you need:
     {% else %}
       For the <b>report month</b>, you need:
@@ -50,9 +52,9 @@
   <div class="bhead"><h2 id="s2"><span class="step">2</span> Upload and get your report</h2></div>
 
   <div class="pick">
-    <label for="targetMonth" class="lbl">Report month</label>
+    <label for="targetMonth" class="lbl">{{ "Financial year" if r.period == "fy" else "Report month" }}</label>
     <div class="row">
-      <select id="targetMonth" aria-label="Report month"></select>
+      <select id="targetMonth" aria-label="{{ 'Financial year' if r.period == 'fy' else 'Report month' }}"></select>
       <span id="span" class="spanlbl"></span>
     </div>
   </div>

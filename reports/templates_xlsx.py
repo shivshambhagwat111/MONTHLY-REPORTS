@@ -63,8 +63,8 @@ def build_template(kind: str, month_text: str) -> bytes:
         ("Where it comes from", spec.how),
         ("Month", f"Cell with the month text (now '{month_text}') in row 3 tells the website which month the file is for. "
                   "Your real SAP export already has it." if spec.has_month else
-                  "This file does not carry a month. Choose the report month on the website; the file must hold "
-                  "April up to that month."),
+                  "This file has no month of its own: on the website you choose the report month (or year) and drop "
+                  "the file in the matching box."),
         ("Layout", "Keep rows 1-4 exactly as they are. Data starts in row 5. A final 'Result' / 'Overall Result' row is fine, it is ignored."),
         ("Sample rows", "The 3 grey rows in the 'Data' sheet are made up. Delete them and paste your own rows."),
         ("Do not", "Do not round numbers, rename headings, add extra columns or merge your own cells."),

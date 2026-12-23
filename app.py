@@ -136,7 +136,10 @@ def home():
 def report_page(report_id):
     r = _report_or_404(report_id)
     inputs = [INPUTS[k] for k in r.inputs]
-    cfg = {"report": r.id, "months": r.months, "default_month": _last_month(),
+    default = _last_month()
+    if r.period == "fy":                       # yearly reports pick a financial year, keyed by its April
+        default = f"{pipeline.fy_start(default)}-04"
+    cfg = {"report": r.id, "months": r.months, "period": r.period, "default_month": default,
            "inputs": [{"kind": i.kind, "label": i.label, "hint": i.filename_hint} for i in inputs]}
     return render_template("report.html", r=r, inputs=inputs, cfg=cfg)
 

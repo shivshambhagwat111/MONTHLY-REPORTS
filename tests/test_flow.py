@@ -118,3 +118,50 @@ def test_mfs_player_rules_and_period():
     assert _pick_player("Reliance Retail Ltd", "F01") == "Reliance Retails"
     assert period_title("2026-11") == "APRIL - NOVEMBER 2026"
     assert period_title("2027-01") == "APRIL 2026 - JANUARY 2027"      # financial year crosses New Year
+
+
+def test_turnover_report_from_four_files(admin):
+    """Template files stand in for the two years; the 'last year' of the newer must equal the 'this year' of the older."""
+    import openpyxl
+    from reports.templates_xlsx import build_template
+    import reports.registry as reg
+    data = {"month": "2026-04"}
+    # newer year's file: this year = FY26, last year = FY25 ; older year's file must carry FY25 as 'this year'
+    for m in ("2025-04", "2026-04"):
+        for k in ("turnover_total", "turnover_longtail"):
+            data[f"{m}__{k}"] = (io.BytesIO(build_template(k, "X")), f"{k}.xlsx")
+    r = admin.c.post("/api/report/turnover/generate", data=data, content_type="multipart/form-data",
+                     headers={"X-CSRF-Token": admin.csrf()})
+    j = r.get_json()
+    # the sample rows give identical this-year/last-year columns, so the files do not follow each other
+    assert r.status_code == 400 and "do not follow each other" in j["error"], j
+
+
+def test_turnover_engine_and_workbook():
+    import numpy as np
+    import pandas as pd
+    from reports import turnover as tn, turnover_excel as te
+
+    def raw(scale, zero=False):
+        rows = []
+        for z, o, ffr in (("Kolkata", "Durgapur", "A ONE"), ("Kolkata", "Durgapur", "B TWO"), ("Patna", "Patna", "C THREE")):
+            for div in ("Milk Products", "Fresh Products", "Stock Transfer"):
+                d = {"zone": z, "so": o, "ffr": ffr, "div": div}
+                for i in range(12):
+                    d[f"m{i}_cy"] = 0.0 if (zero or i > 6) else scale * 1e7 * (1 + i)
+                    d[f"m{i}_ly"] = scale * 0.5 * 1e7
+                rows.append(d)
+        return pd.DataFrame(rows)
+    f = tn.frame
+    M = tn.Turnover(2026, f(raw(2)), f(raw(1)), f(raw(1.5)), f(raw(1, True)))
+    # Stock Transfer is not sales; category and All Categories add up; growth is NA when last year is 0
+    cy, ly = M.pair("total", "zone", ("Kolkata",), "Dairy", "FY", "cur")
+    assert round(cy, 6) == round(2 * 2 * (1 + 2 + 3 + 4 + 5 + 6 + 7), 6)          # two reps x scale 2 x (1..7)
+    assert M.pair("total", "zone", ("Kolkata",), tn.ALL, "FY", "cur")[0] == 2 * cy
+    assert te._growth(5, 0) == "NA" and te._growth(5, 10) == -0.5
+    assert [k[1] for k in M.entities("branch")] == ["Durgapur", "Patna"]
+    data = te.render(M)
+    import io as _io, openpyxl
+    wb = openpyxl.load_workbook(_io.BytesIO(data))
+    assert wb.sheetnames[:2] == ["Zone Wise", "Branch Wise"] and len(wb.sheetnames) == 8
+    assert wb["Zone Wise"]["B4"].value == "3-Kolkata Zone"

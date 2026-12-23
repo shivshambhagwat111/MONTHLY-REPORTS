@@ -20,6 +20,13 @@ The result has six sheets (SKU count and value, this year, this year vs last yea
 * All branches of the existing report are always listed (even with no sales); new branches found in the files are added. To add a new customer column or naming rule, edit `GROUPS` / `RULES` in `reports/mfs.py`.
 * Checked against a finished November report: every SKU count matched; values matched in all but a few branch-customer cells (each off by under Rs 2 lakh, where that report classed a retailer by hand).
 
+## The Division Turnover report
+East Division sales (Rs crore) by category (Dairy, Fresh, Frozen, Cattle Feed, Other, Edible Oil, All Categories), with the Long Tail part beside the total. It needs two financial years: for each, the *Total* and the *Long Tail* "Depot Month Wise Sales Trend (Value)" files (each file holds that year and the year before). The page asks for a financial year and shows one row per year.
+* Sheets: **Zone Wise**, **Branch Wise**, and one **FFR** sheet per period (Apr-Sep, Oct-Mar, full year, for both years). "Stock Transfer" is not counted as sales.
+* Order of branches and reps = biggest first by this year + last year. Zones are numbered as in the existing report.
+* The zones of the division are in `DIVISIONS` in `reports/turnover.py`; add a division there to report another one.
+* Checked against the existing East Division reports: every number in the Zone, Branch and FFR (sheet-wise) reports matched.
+
 ## Running it
 **On this computer only** (testing): `pip install -r requirements.txt`, then `python app.py` (or double-click run.bat).
 The first time, the page asks you to create the first admin account.
